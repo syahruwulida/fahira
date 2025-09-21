@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator Status Gizi & Tracking Asupan Harian</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Kalkulator Status Gizi & Tracking Asupan Harian</h1>
+      <p class="subtitle">Hitung IMT & status gizi, tampilkan grafik pertumbuhan (anak), dan catat asupan makanan harian untuk dibandingkan dengan kebutuhan gizi.</p>
+    </header>
+
+    <!-- ====== Bagian 1: Data Diri & IMT ====== -->
+    <section class="card">
+      <div class="sectionTitle">
+        <h2>1) Data Diri & Kalkulator IMT</h2>
+        <button id="btnHitung" class="btn primary">Hitung</button>
+      </div>
+      <div class="grid grid-3">
+        <div>
+          <label for="umur">Umur <small class="muted">(tahun)</small></label>
+          <input type="number" id="umur" step="0.1" min="0" placeholder="mis: 17.5">
+        </div>
+        <div>
+          <label for="jk">Jenis Kelamin</label>
+          <select id="jk">
+            <option value="">— pilih —</option>
+            <option value="L">Laki-laki</option>
+            <option value="P">Perempuan</option>
+          </select>
+        </div>
+        <div>
+          <label for="tinggi">Tinggi <small class="muted">(cm)</small></label>
+          <input type="number" id="tinggi" step="0.1" min="0" placeholder="mis: 165">
+        </div>
+        <div>
+          <label for="berat">Berat <small class="muted">(kg)</small></label>
+          <input type="number" id="berat" step="0.1" min="0" placeholder="mis: 55.4">
+        </div>
+        <div>
+          <label for="aktivitas">Aktivitas Harian</label>
+          <select id="aktivitas" title="Untuk estimasi kebutuhan energi (TDEE)">
+            <option value="1.2">Sedentary (kantoran)</option>
+            <option value="1.375">Ringan (1–3x/minggu)</option>
+            <option value="1.55" selected>Moderate (3–5x/minggu)</option>
+            <option value="1.725">Aktif (6–7x/minggu)</option>
+          </select>
+          <div class="help">Dipakai untuk menghitung kebutuhan energi harian (TDEE).</div>
+        </div>
+        <div class="row" style="align-items:flex-end">
+          <button id="btnResetData" class="btn ghost">Reset Data Diri</button>
+        </div>
+      </div>
+
+      <div id="hasilIMT" class="card hidden" style="margin-top:12px">
+        <div class="resultGrid">
+          <div class="resultItem">
+            <div class="resultLabel">IMT (BMI)</div>
+            <div id="imtOut" class="resultValue">—</div>
+          </div>
+          <div class="resultItem">
+            <div class="resultLabel">Status Gizi</div>
+            <div id="statusOut" class="badge">—</div>
+          </div>
+          <div class="resultItem">
+            <div class="resultLabel">Estimasi Energi Harian (TDEE)</div>
+            <div id="tdeeOut" class="resultValue">—</div>
+          </div>
+        </div>
+        <p id="catatanOut" class="note">—</p>
+      </div>
+    </section>
+
+    <!-- ====== Bagian 2: Grafik Pertumbuhan Anak ====== -->
+    <section id="grafikSection" class="card hidden">
+      <h2>2) Grafik Pertumbuhan (BMI vs Usia) – Anak (&lt; 19 th)</h2>
+      <div class="legend" id="legend"></div>
+      <div class="chartBox">
+        <canvas id="growthCanvas" width="980" height="420" aria-label="Grafik BMI terhadap usia"></canvas>
+      </div>
+      <p class="help small">
+        Zona warna adalah <em>aproksimasi</em>. Untuk penilaian klinis akurat, gunakan standar WHO BMI-for-age (LMS).
+      </p>
+    </section>
+
+    <!-- ====== Bagian 3: Tracking Asupan Harian ====== -->
+    <section class="card">
+      <div class="sectionTitle">
+        <h2>3) Tracking Harian Asupan Makanan</h2>
+        <div class="row">
+          <button id="btnExport" class="btn ghost">Ekspor JSON</button>
+          <button id="btnResetFood" class="btn ghost">Reset Asupan</button>
+        </div>
+      </div>
+
+      <div class="grid grid-3">
+        <div>
+          <label for="food">Pilih Makanan</label>
+          <select id="food"></select>
+        </div>
+        <div>
+          <label for="gram">Jumlah <small class="muted">(gram)</small></label>
+          <input type="number" id="gram" min="1" step="1" placeholder="mis: 150">
+        </div>
+        <div class="row" style="align-items:flex-end">
+          <button id="btnAdd" class="btn primary">Tambah</button>
+        </div>
+      </div>
+
+      <table class="table" id="foodTable">
+        <thead>
+          <tr>
+            <th>Makanan</th>
+            <th class="right">Gram</th>
+            <th class="right">Energi (kcal)</th>
+            <th class="right">Protein (g)</th>
+            <th class="right">Lemak (g)</th>
+            <th class="right">Karbo (g)</th>
+            <th class="right">Vit C (mg)</th>
+            <th class="right">Kalsium (mg)</th>
+            <th class="right">Zat Besi (mg)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="foodBody"></tbody>
+        <tfoot>
+          <tr>
+            <th>Total</th>
+            <th class="right" id="tGram">0</th>
+            <th class="right" id="tKcal">0</th>
+            <th class="right" id="tPro">0</th>
+            <th class="right" id="tFat">0</th>
+            <th class="right" id="tCho">0</th>
+            <th class="right" id="tC">0</th>
+            <th class="right" id="tCa">0</th>
+            <th class="right" id="tFe">0</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="kpiGrid">
+        <div class="kpi">
+          <div class="label">Kalori</div>
+          <div class="value"><span id="kaloriNow">0</span> / <span id="kaloriNeed">—</span> kcal</div>
+          <div class="progress"><div id="pKcal" style="width:0%"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Protein</div>
+          <div class="value"><span id="proteinNow">0</span> / <span id="proteinNeed">—</span> g</div>
+          <div class="progress"><div id="pPro" style="width:0%"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Lemak</div>
+          <div class="value"><span id="fatNow">0</span> / <span id="fatNeed">—</span> g</div>
+          <div class="progress"><div id="pFat" style="width:0%"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Karbohidrat</div>
+          <div class="value"><span id="choNow">0</span> / <span id="choNeed">—</span> g</div>
+          <div class="progress"><div id="pCho" style="width:0%"></div></div>
+        </div>
+      </div>
+      <p class="help">
+        Target makro dihitung dari estimasi TDEE: protein ~0.8–1.0 g/kg (lebih tinggi jika aktif), lemak ~25% energi (9 kcal/g), karbo ~55% energi (4 kcal/g).
+        Vitamin/mineral memakai patokan umum: Vit C (L: 90 mg / P: 75 mg), Kalsium 1000 mg, Zat Besi (L: 8 mg / P usia subur: 18 mg).
+        <span class="warnText">Nilai tabel makanan adalah perkiraan sederhana untuk edukasi.</span>
+      </p>
+    </section>
+
+    <footer class="footer">
+      © 2025 • Aplikasi demo edukasi oleh Fahira Naila. Bukan alat diagnosis.
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
